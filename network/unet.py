@@ -155,7 +155,11 @@ class UNetModel(nn.Module):
 
         vol_condition = None
         if self.use_tensor_condition:
-            tensor_condition_tmp = torch.zeros((t.shape[0], t.shape[1], self.tensor_condition_dim)).cuda()
+            # tensor_condition_tmp = torch.zeros((t.shape[0], t.shape[1], self.tensor_condition_dim)).cuda()
+            tensor_condition_tmp = torch.zeros(
+                (t.shape[0], t.shape[1], self.tensor_condition_dim),
+                device=t.device
+            )
 
             tensor_condition_tmp[:, :, 0] = self.tensor_emb0(self.tensor_pos_emb0(tensor_condition[:, 0]))
             tensor_condition_tmp[:, :, 1] = self.tensor_emb1(self.tensor_pos_emb1(tensor_condition[:, 1]))

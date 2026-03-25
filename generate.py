@@ -16,6 +16,9 @@ import time
 from bitstring import BitArray
 import pdb
 
+# NOTE: Added temporarily by Ellie so this can run on her laptop!
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
 def generate_latent_interpolation(
     model_path: str,
     input_path1: str,
@@ -28,7 +31,11 @@ def generate_latent_interpolation(
     truncated_time: float = 0.0,
     cls: bool = False
 ):
-    discrete_diffusion = DiffusionModel.load_from_checkpoint(model_path).cuda()
+    # discrete_diffusion = DiffusionModel.load_from_checkpoint(model_path).cuda()
+    discrete_diffusion = DiffusionModel.load_from_checkpoint(
+        model_path,
+        map_location=device
+    ).to(device)
     postfix = f"3/interp/bulk"
     root_dir = os.path.join(output_path, postfix)
 
@@ -42,7 +49,8 @@ def generate_latent_interpolation(
     for i in range(8):
         tmp = binary_array[i * 8:(i + 1) * 8, :, :]
         binary_array[i * 8:(i + 1) * 8, :, :] = tmp[::-1]
-    img1 = torch.from_numpy(np.expand_dims(2 * binary_array - 1, axis=(0, 1))).cuda()
+    # img1 = torch.from_numpy(np.expand_dims(2 * binary_array - 1, axis=(0, 1))).cuda()
+    img1 = torch.from_numpy(np.expand_dims(2 * binary_array - 1, axis=(0, 1))).to(device)
 
     with open(input_path2, 'rb') as f:
         binary_data = np.unpackbits(np.fromfile(f, dtype=np.uint8))
@@ -52,7 +60,8 @@ def generate_latent_interpolation(
     for i in range(8):
         tmp = binary_array[i * 8:(i + 1) * 8, :, :]
         binary_array[i * 8:(i + 1) * 8, :, :] = tmp[::-1]
-    img2 = torch.from_numpy(np.expand_dims(2 * binary_array - 1,  axis=(0, 1))).cuda()
+    # img2 = torch.from_numpy(np.expand_dims(2 * binary_array - 1,  axis=(0, 1))).cuda()
+    img2 = torch.from_numpy(np.expand_dims(2 * binary_array - 1,  axis=(0, 1))).to(device)
 
     if(cls):
         vol_path = str(input_path1).replace("binary_voxel", "vol")
@@ -102,7 +111,12 @@ def generate_based_on_tensor(
     truncated_time: float = 0.0,
     w: float = 1.0,
 ):
-    discrete_diffusion = DiffusionModel.load_from_checkpoint(model_path).cuda()
+    # discrete_diffusion = DiffusionModel.load_from_checkpoint(model_path).cuda()
+    discrete_diffusion = DiffusionModel.load_from_checkpoint(
+        model_path,
+        map_location=device
+    ).to(device)
+
     postfix = f"3/cloak"
 
     root_dir = os.path.join(output_path, postfix)
@@ -117,8 +131,10 @@ def generate_based_on_tensor(
     C44 = np.array(vectors['C44'])
     # vol = np.array(vectors['vol'])
         
-        
-    for ii in tqdm(range(0, len(C11)), desc=f'save results in one batch in {root_dir}'):
+    # NOTE: this is a simplification edit from Ellie!
+    max_targets = 5
+    for ii in tqdm(range(0, min(len(C11), max_targets)), desc=f'save results in one batch in {root_dir}'):    
+    # for ii in tqdm(range(0, len(C11)), desc=f'save results in one batch in {root_dir}'):
         E_data = C11[ii].reshape(1, -1)
         scaler_E = joblib.load('./scaler_C11')
         E_data_map = scaler_E.transform(E_data).reshape(-1)
@@ -139,7 +155,7 @@ def generate_based_on_tensor(
         res_tensor = generator.sample_with_tensor(tensor_c=tensor_c, batch_size=num_generate,
                                                     steps=steps, truncated_index=truncated_time, tensor_w=w)
         time_end = time.time()
-        print('generte time cost', time_end - time_start, 's')
+        print('generate time cost', time_end - time_start, 's')
         for jj in range(num_generate):
             voxel = res_tensor[jj].squeeze().cpu().numpy()
             voxel[voxel > 0] = 1
@@ -183,7 +199,11 @@ def generate_unconditional(
     truncated_time: float = 0.0,
 ):
     model_name, model_id = model_path.split('/')[-2], model_path.split('/')[-1]
-    discrete_diffusion = DiffusionModel.load_from_checkpoint(model_path).cuda()
+    # discrete_diffusion = DiffusionModel.load_from_checkpoint(model_path).cuda()
+    discrete_diffusion = DiffusionModel.load_from_checkpoint(
+        model_path,
+        map_location=device
+    ).to(device)
     postfix = f"{model_name}_{model_id}_{ema}_{steps}_{truncated_time}"
     root_dir = os.path.join(output_path, postfix)
 
